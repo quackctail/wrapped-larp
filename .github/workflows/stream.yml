@@ -51,4 +51,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: |
-          gh workflow run "play cycle" --ref main -f cycle="0"
+          gh workflow run "stream" --ref main -f cycle="0"
