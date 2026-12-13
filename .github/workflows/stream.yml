@@ -10,6 +10,9 @@ on:
   schedule:
     - cron: "0 */6 * * *"
 
+permissions:
+  actions: write
+
 jobs:
   stream:
     runs-on: ubuntu-latest
@@ -43,12 +46,9 @@ jobs:
           CYCLE_INDEX: ${{ inputs.cycle || '0' }}
         run: xvfb-run -a python main.py
 
-      - name: Schedule next cycle after rest window
+      - name: Restart workflow from start
         if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-          CYCLE_INPUT: ${{ inputs.cycle || '0' }}
         run: |
-          sleep 5400
-          NEXT_CYCLE=$((CYCLE_INPUT + 1))
-          gh workflow run "play cycle" --ref main -f cycle="${NEXT_CYCLE}" || true
+          gh workflow run "play cycle" --ref main -f cycle="0"
