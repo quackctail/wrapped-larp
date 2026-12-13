@@ -1,0 +1,54 @@
+name: stream
+
+on:
+  workflow_dispatch:
+    inputs:
+      cycle:
+        description: "Cycle index (0 = first 4h block)"
+        required: false
+        default: "0"
+  schedule:
+    - cron: "0 */6 * * *"
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Kathmandu
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies & Playwright Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install chromium
+          playwright install-deps chromium || true
+
+      - name: Start PulseAudio and Xvfb
+        run: |
+          sudo apt-get update && sudo apt-get install -y pulseaudio xvfb
+          pulseaudio -D --exit-idle-time=-1 || true
+
+      - name: Run Spotify Liked Songs player
+        env:
+          SPOTIFY_COOKIES: ${{ secrets.SPOTIFY_COOKIES }}
+          MAX_RUNTIME_SECONDS: "14400"
+          CYCLE_INDEX: ${{ inputs.cycle || '0' }}
+        run: xvfb-run -a python main.py
+
+      - name: Schedule next cycle after rest window
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          CYCLE_INPUT: ${{ inputs.cycle || '0' }}
+        run: |
+          sleep 5400
+          NEXT_CYCLE=$((CYCLE_INPUT + 1))
+          gh workflow run "play cycle" --ref main -f cycle="${NEXT_CYCLE}" || true
