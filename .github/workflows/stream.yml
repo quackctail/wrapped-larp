@@ -4,14 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       cycle:
-        description: "Cycle index (0 = first 4h block)"
+        description: "Cycle index (0 = first 5.5h block)"
         required: false
         default: "0"
   schedule:
-    - cron: "0 */6 * * *"
-
-permissions:
-  actions: write
+    # 6:30 AM NPT (UTC+05:45) = 00:45 UTC
+    - cron: "45 0 * * *"
 
 jobs:
   stream:
@@ -42,13 +40,6 @@ jobs:
       - name: Run Spotify Liked Songs player
         env:
           SPOTIFY_COOKIES: ${{ secrets.SPOTIFY_COOKIES }}
-          MAX_RUNTIME_SECONDS: "14400"
+          MAX_RUNTIME_SECONDS: "19800"
           CYCLE_INDEX: ${{ inputs.cycle || '0' }}
         run: xvfb-run -a python main.py
-
-      - name: Restart workflow from start
-        if: always() && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
-        env:
-          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-        run: |
-          gh workflow run "stream" --ref main -f cycle="0"
