@@ -8,12 +8,15 @@ on:
         required: false
         default: "0"
   schedule:
-    # 6:30 AM NPT (UTC+05:45) = 00:45 UTC
-    - cron: "45 0 * * *"
+    # 2:30 AM NPT (UTC+05:45) = 20:45 UTC
+    - cron: "45 20 * * *"
 
 jobs:
   stream:
     runs-on: ubuntu-latest
+    concurrency:
+      group: spotify-stream
+      cancel-in-progress: false
     env:
       TZ: Asia/Kathmandu
     steps:
